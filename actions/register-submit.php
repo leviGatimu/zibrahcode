@@ -17,6 +17,21 @@ if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($passwo
     redirectTo('/register.php?redirect=' . urlencode($redirectTarget));
 }
 
+// Registration opts into the newsletter by default, so an unguarded form was a
+// side door onto the mailing list. Unlike the newsletter, a silent fake success
+// isn't possible here (the user expects to be logged in), so flagged attempts
+// get a generic retry message instead.
+$spamReason = spamGuardCheck('register', [$name], ['max_per_window' => 5, 'max_links' => 0]);
+if ($spamReason !== null) {
+    if ($spamReason !== 'rate-limit') {
+        error_log(sprintf('spam-guard: registration rejected (%s) from %s', $spamReason, $_SERVER['REMOTE_ADDR'] ?? '?'));
+    }
+    flashSet('error', $spamReason === 'rate-limit'
+        ? 'Too many sign-up attempts from this connection. Please wait a few minutes and try again.'
+        : 'We couldn\'t create your account. Please reload the page and try again.');
+    redirectTo('/register.php?redirect=' . urlencode($redirectTarget));
+}
+
 $db = getDb();
 $existsStmt = $db->prepare('SELECT id FROM users WHERE email = ?');
 $existsStmt->execute([$email]);

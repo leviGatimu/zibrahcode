@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/admin-auth-check.php';
 
 $subscribers = getDb()->query(
-    'SELECT email, name, status, source, subscribed_at FROM newsletter_subscribers ORDER BY subscribed_at DESC'
+    'SELECT id, email, name, status, source, subscribed_at FROM newsletter_subscribers ORDER BY subscribed_at DESC'
 )->fetchAll();
 
 $pageTitle = 'Newsletter Subscribers | Zibrah Code Admin';
@@ -30,6 +30,11 @@ require __DIR__ . '/../includes/admin-header.php';
                 <p><span class="font-bold text-gray-400 uppercase text-xs tracking-widest mr-2">Source</span><?php echo e($sub['source'] ?: '—'); ?></p>
                 <p><span class="font-bold text-gray-400 uppercase text-xs tracking-widest mr-2">Subscribed</span><?php echo date('M j, Y', strtotime($sub['subscribed_at'])); ?></p>
             </div>
+            <form action="/admin/newsletter/delete" method="POST" class="mt-4" onsubmit="return confirm('Remove <?php echo e(addslashes($sub['email'])); ?> from the newsletter? This cannot be undone.');">
+                <?php echo csrfField(); ?>
+                <input type="hidden" name="id" value="<?php echo (int) $sub['id']; ?>">
+                <button type="submit" class="text-xs font-bold uppercase text-red-500 hover:text-red-700">Remove</button>
+            </form>
         </div>
     <?php endforeach; ?>
     <?php if (empty($subscribers)): ?>
@@ -47,6 +52,7 @@ require __DIR__ . '/../includes/admin-header.php';
                 <th class="p-6">Status</th>
                 <th class="p-6">Source</th>
                 <th class="p-6">Subscribed</th>
+                <th class="p-6"><span class="sr-only">Actions</span></th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
@@ -61,10 +67,17 @@ require __DIR__ . '/../includes/admin-header.php';
                     </td>
                     <td class="p-6 text-gray-500 text-sm"><?php echo e($sub['source'] ?: '—'); ?></td>
                     <td class="p-6 text-gray-500 text-sm"><?php echo date('M j, Y', strtotime($sub['subscribed_at'])); ?></td>
+                    <td class="p-6 text-right">
+                        <form action="/admin/newsletter/delete" method="POST" onsubmit="return confirm('Remove <?php echo e(addslashes($sub['email'])); ?> from the newsletter? This cannot be undone.');">
+                            <?php echo csrfField(); ?>
+                            <input type="hidden" name="id" value="<?php echo (int) $sub['id']; ?>">
+                            <button type="submit" class="text-xs font-bold uppercase text-red-500 hover:text-red-700">Remove</button>
+                        </form>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             <?php if (empty($subscribers)): ?>
-                <tr><td colspan="5" class="p-10 text-center text-gray-400 italic">No subscribers yet.</td></tr>
+                <tr><td colspan="6" class="p-10 text-center text-gray-400 italic">No subscribers yet.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>

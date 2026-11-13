@@ -22,6 +22,7 @@ require __DIR__ . '/includes/header.php';
 
     <form action="/actions/register-submit" method="POST" class="space-y-8 reveal active">
         <?php echo csrfField(); ?>
+        <?php echo spamGuardFields(); ?>
         <input type="hidden" name="redirect" value="<?php echo e($redirectTarget); ?>">
         <div class="space-y-3">
             <label for="register-name" class="text-xs uppercase tracking-[0.4em] text-brand-black font-black">Full Name</label>
