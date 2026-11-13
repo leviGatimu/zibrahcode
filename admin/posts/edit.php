@@ -76,7 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if ($isNewlyPublished) {
-                    $postUrl = rtrim(SITE_URL, '/') . '/post.php?slug=' . urlencode($slug);
+                    // ref=newsletter lets analytics attribute these reads to the email
+                    // (mail clients rarely send a referrer).
+                    $postUrl = rtrim(SITE_URL, '/') . '/post.php?slug=' . urlencode($slug) . '&ref=newsletter';
                     $imageUrl = $featuredImagePath ? rtrim(SITE_URL, '/') . '/' . $featuredImagePath : null;
                     $html = renderNotificationEmail(
                         'New Post',

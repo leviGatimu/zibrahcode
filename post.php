@@ -12,8 +12,8 @@ if (!$post) {
     exit;
 }
 
-getDb()->prepare('UPDATE posts SET view_count = view_count + 1 WHERE id = ?')->execute([$post['id']]);
-$post['view_count']++;
+// Views are recorded by the page itself once it loads (data-post-view below,
+// sent by assets/js/main.js), not here: see includes/post-views.php for why.
 $showViewCounts = getSetting('show_view_counts') === '1';
 
 $pageTitle = $post['title'] . ' | Zibrah Code™';
@@ -114,7 +114,7 @@ if (count($related) < 3) {
     </div>
 </header>
 
-<main class="pt-16 lg:pt-40 pb-16 md:pb-24 px-8 md:px-16 max-w-7xl mx-auto">
+<main class="pt-16 lg:pt-40 pb-16 md:pb-24 px-8 md:px-16 max-w-7xl mx-auto" data-post-view="<?php echo e(postViewToken((int) $post['id'])); ?>">
     <a href="/blog.php" class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-brand-gray-500 hover:text-brand-gold transition-colors mb-10 py-2 -my-2 reveal active">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />

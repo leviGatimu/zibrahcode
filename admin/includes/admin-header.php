@@ -10,6 +10,7 @@ $admin = currentAdmin();
 $adminNavItems = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => '/admin/index.php'],
     ['key' => 'posts', 'label' => 'Blog Posts', 'href' => '/admin/posts/index.php'],
+    ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/admin/analytics/index.php'],
     ['key' => 'podcast', 'label' => 'Podcast', 'href' => '/admin/podcast/index.php'],
     ['key' => 'events', 'label' => 'Events', 'href' => '/admin/events/index.php'],
     ['key' => 'comments', 'label' => 'Comments', 'href' => '/admin/comments/index.php'],

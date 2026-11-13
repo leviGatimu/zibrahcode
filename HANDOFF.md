@@ -1,25 +1,59 @@
 # HANDOFF
 
 ## Current Task
-2026-09-18: Brand logo added — favicon set + logo in the site header.
+2026-11-13: Blog analytics. Strict views (once per person per post, ever) + admin Analytics page.
+Same day, also done: newsletter Remove button, registration spam guard, admin sidebar pinned.
 
 ## Status
-Solved. Committed and pushed; production auto-deploys from `main`.
+Solved in code (this folder, C:/Users/user/Downloads/zibrahcode-main). NOT yet deployed.
 
 ## Progress
-- [x] Assets derived from `Zibrahcode logo/Transparent/Zibrahcode logo transparent.png` into
-      assets/images/: `logo.png` (294x168 lockup, hairlines lightly thickened so they hold at
-      56px on 1x screens), `logo-mark.png` (512 emblem), `favicon.ico` (16/32/48/64, transparent,
-      strokes thickened per size), `favicon-32x32.png`, `apple-touch-icon.png` (180, white bg),
-      `icon-192.png` / `icon-512.png` (manifest, white bg).
-- [x] includes/nav.php: text brand replaced by the logo image in the top bar (h-11 / lg:h-14 with
-      -my-2 / lg:-my-3 so nav height is unchanged: 103px desktop, 77.5px phone) and in the mobile
-      "More" sheet.
-- [x] includes/header.php: icon/apple-touch/manifest links (versioned), Organization JSON-LD
-      `logo` → logo.png. manifest.json icons → 192/512 PNGs. ASSETS_VERSION 1.0.41.
-- [x] Committed and pushed to main.
+- [x] Views: post.php embeds a signed token (data-post-view on <main>); assets/js/main.js posts
+      it to /actions/post-view on load (type=view, with document.referrer and ?ref=/utm_source),
+      then on hide/pagehide sends type=engage (max read depth % of .article-body, active seconds:
+      visible + interaction in last 30s). Logic in includes/post-views.php. Skips bot UAs and
+      signed-in admins; caps 120 views and 600 engage pings per IP per hour.
+- [x] Migration 035_create_post_readers_and_visits.php: post_readers (one row per person per
+      post EVER = a view; bumps posts.view_count in the same transaction, so old counts are kept)
+      and post_visits (one row per person/post/day: is_return, source, referrer_host, device,
+      max_scroll, active_seconds). Identity = HMAC of user id / guest cookie / IP+UA.
+- [x] admin/analytics/index.php + includes/analytics.php: range tabs (7D/30D/90D/12M/All), per-post
+      drill-down (?post=id), lifetime strip, 6 KPI cards with change vs previous period, views vs
+      returning visits line chart (+ table view), sources, devices, referrers, hour of day, posts
+      table, audience growth (subscribers/accounts). Chart.js 4.4.1 from jsdelivr (CSP allows it).
+      Palette validated with the dataviz skill: #a07a1f (deepened brand gold) + #2a78d6.
+- [x] Sidebar nav item "Analytics"; "Stats" link per post on admin/posts; 7/30-day columns there
+      now count new readers from post_readers.
+- [x] New-post newsletter emails link with &ref=newsletter so email reads are attributed.
+- [x] ASSETS_VERSION 1.0.43. Admin sidebar pinned (lg:sticky h-screen, hidden-scrollbar nav).
+- [x] Newsletter Remove button (admin/newsletter/delete.php); spam guard on registration.
+- [x] All tested locally (scratch copy + PHP built-in server + MySQL 3316 + real Chrome, incl.
+      seeded 60-day data for the page). All test data removed afterwards.
+- [ ] Deploy. Migration 035 runs on the first request after deploy.
+- [ ] After deploy: remove the 5 *@immenseignite.info rows in /admin/newsletter.
+
+Changed/new files: admin/analytics/index.php (new), includes/analytics.php (new),
+includes/post-views.php (new), actions/post-view.php (new), admin/newsletter/delete.php (new),
+includes/migrations/035_create_post_readers_and_visits.php (new), admin/newsletter/index.php,
+admin/posts/index.php, admin/posts/edit.php, admin/includes/admin-header.php, register.php,
+actions/register-submit.php, includes/bootstrap.php, post.php, assets/js/main.js,
+config.php (ASSETS_VERSION only).
 
 ## Working Notes
+Analytics caveats: hour-of-day and "day" boundaries use MySQL server time (CURDATE/HOUR). Read
+time/depth only exist for visits whose engage beacon arrived; averages skip visits without it.
+Subscriber growth uses subscribed_at/unsubscribed_at (re-subscribes keep the original date).
+Readers who already read a post before deploy count once more on their first visit after it
+(no way to know them). A local DB that ran the earlier, never-deployed 035_create_post_views
+needs: DROP TABLE post_views; DELETE FROM schema_migrations WHERE migration_name='035_create_post_views'.
+Ideas not built: country (needs a GeoIP DB or Cloudflare's CF-IPCountry header), podcast analytics,
+CSV export of analytics.
+Diagnosis: the bots all arrived Jul 28, 2026, before the spam guard went live on the newsletter
+forms; nothing bot-like since. One bot row has source "unknown" = a hand-crafted POST, not the form.
+If bots ever get past the guard again, the next step is double opt-in (confirmation email).
+A .git was being initialised in this folder by another tool (GitKraken) during this session;
+the old repo with history is C:/xampp/htdocs/zibrahcode (the 8081 vhost points there, not here).
+
 The master artwork folder `Zibrahcode logo/` sits untracked in the web root; decide whether to
 commit it (e.g. under assets/brand/) or keep it out of the repo.
 
@@ -43,9 +77,9 @@ Known, out of scope (not changed):
   https://www.google.com https://stats.g.doubleclick.net` to connect-src.
 - Migration file `021_create_events.php` is missing from the repo (DBs already have it applied),
   so a fresh install would lack the `events` table.
-- register.php has no spam guard (bots could create accounts).
 
 ## Recently Completed
+- 2026-09-18: Brand logo added (favicon set + header logo).
 - 2026-09-16: Blog listing rebuilt as an editorial index (featured post + grid, filter row, no sidebar).
 - 2026-09-16: Phone pass: smaller type/spacing scale under 640px, compact angle cards and axiom rows.
 - 2026-09-16: Footer rebalanced into a quiet four-column layout (third pass).
