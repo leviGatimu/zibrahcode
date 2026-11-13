@@ -78,6 +78,10 @@ $adminNavItems = [
         body { font-family: var(--font-sans); }
         [x-cloak] { display: none !important; }
         table { min-width: 640px; }
+        /* The sidebar is pinned to the viewport height; its link list scrolls
+           on its own (wheel, touch, keyboard) without a visible scrollbar. */
+        .admin-sidebar-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .admin-sidebar-scroll::-webkit-scrollbar { display: none; }
     </style>
 </head>
 <body class="bg-brand-gray-50 antialiased" style="background:#FAFAFA;" x-data="{ sidebarOpen: false }">
@@ -103,7 +107,7 @@ $adminNavItems = [
          class="fixed inset-0 bg-brand-black/60 z-40 lg:hidden" @click="sidebarOpen = false"></div>
 
     <aside
-        class="w-64 bg-brand-black text-white flex-shrink-0 flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:translate-x-0"
+        class="w-64 bg-brand-black text-white flex-shrink-0 flex flex-col fixed lg:sticky lg:top-0 lg:h-screen lg:self-start inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:translate-x-0"
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
         <div class="p-8 flex items-center justify-between">
             <div>
@@ -116,7 +120,7 @@ $adminNavItems = [
                 </svg>
             </button>
         </div>
-        <nav class="flex-grow px-4 space-y-1 overflow-y-auto">
+        <nav class="flex-grow min-h-0 px-4 space-y-1 overflow-y-auto overscroll-contain admin-sidebar-scroll">
             <?php foreach ($adminNavItems as $item): ?>
                 <a href="<?php echo e($item['href']); ?>"
                    class="block px-4 py-3 text-sm font-medium rounded transition-colors <?php echo $activeAdminNav === $item['key'] ? 'bg-brand-gold text-brand-black font-bold' : 'text-white/60 hover:text-white hover:bg-white/5'; ?>">
