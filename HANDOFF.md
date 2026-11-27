@@ -1,43 +1,44 @@
 # HANDOFF
 
 ## Current Task
-2026-11-13: Blog analytics. Strict views (once per person per post, ever) + admin Analytics page.
-Same day, also done: newsletter Remove button, registration spam guard, admin sidebar pinned.
+2026-11-28: Secrets leak. The public repo leviGatimu/zibrahcode had the live DB password, Gmail app
+password and APP_SECRET in config.php, plus a full DB dump (users, admin hashes, subscriber emails)
+in ship/zibrah_db.sql and copies of both in ibrah.zip / oldbackup.zip / .well-known.zip.
 
 ## Status
-Solved in code (this folder, C:/Users/user/Downloads/zibrahcode-main). NOT yet deployed.
+In progress. Repo side solved; credential rotation + server steps are on the owner.
+Secrets now live in a git-ignored config.local.php (template config.local.example.php); config.php
+requires it and fails with HTTP 500 / exit 1 if it is missing. .gitignore added. History rewritten
+with git filter-repo (paths removed + secret strings replaced by ***REMOVED***), force-pushed
+2026-11-28: origin/main = 81e0051 (was e1107a5; all hashes changed). Verified 0 hits in history.
 
 ## Progress
-- [x] Views: post.php embeds a signed token (data-post-view on <main>); assets/js/main.js posts
-      it to /actions/post-view on load (type=view, with document.referrer and ?ref=/utm_source),
-      then on hide/pagehide sends type=engage (max read depth % of .article-body, active seconds:
-      visible + interaction in last 30s). Logic in includes/post-views.php. Skips bot UAs and
-      signed-in admins; caps 120 views and 600 engage pings per IP per hour.
-- [x] Migration 035_create_post_readers_and_visits.php: post_readers (one row per person per
-      post EVER = a view; bumps posts.view_count in the same transaction, so old counts are kept)
-      and post_visits (one row per person/post/day: is_return, source, referrer_host, device,
-      max_scroll, active_seconds). Identity = HMAC of user id / guest cookie / IP+UA.
-- [x] admin/analytics/index.php + includes/analytics.php: range tabs (7D/30D/90D/12M/All), per-post
-      drill-down (?post=id), lifetime strip, 6 KPI cards with change vs previous period, views vs
-      returning visits line chart (+ table view), sources, devices, referrers, hour of day, posts
-      table, audience growth (subscribers/accounts). Chart.js 4.4.1 from jsdelivr (CSP allows it).
-      Palette validated with the dataviz skill: #a07a1f (deepened brand gold) + #2a78d6.
-- [x] Sidebar nav item "Analytics"; "Stats" link per post on admin/posts; 7/30-day columns there
-      now count new readers from post_readers.
-- [x] New-post newsletter emails link with &ref=newsletter so email reads are attributed.
-- [x] ASSETS_VERSION 1.0.43. Admin sidebar pinned (lg:sticky h-screen, hidden-scrollbar nav).
-- [x] Newsletter Remove button (admin/newsletter/delete.php); spam guard on registration.
-- [x] All tested locally (scratch copy + PHP built-in server + MySQL 3316 + real Chrome, incl.
-      seeded 60-day data for the page). All test data removed afterwards.
-- [ ] Deploy. Migration 035 runs on the first request after deploy.
-- [ ] After deploy: remove the 5 *@immenseignite.info rows in /admin/newsletter.
-
-Changed/new files: admin/analytics/index.php (new), includes/analytics.php (new),
-includes/post-views.php (new), actions/post-view.php (new), admin/newsletter/delete.php (new),
-includes/migrations/035_create_post_readers_and_visits.php (new), admin/newsletter/index.php,
-admin/posts/index.php, admin/posts/edit.php, admin/includes/admin-header.php, register.php,
-actions/register-submit.php, includes/bootstrap.php, post.php, assets/js/main.js,
-config.php (ASSETS_VERSION only).
+- [x] Config split, .gitignore, untrack dump/zips/.user.ini/ibrah/, history purge, force-push.
+- [x] Local config.local.php created here (dev values, new APP_SECRET).
+- [ ] OWNER: change cPanel MySQL user password; revoke + recreate the Gmail app password; change
+      admin passwords (hashes were in the dump).
+- [ ] OWNER: delete ibrah.zip, oldbackup.zip, .well-known.zip from public_html (they were
+      downloadable, HTTP 200, on 2026-11-28) and ship/ if present.
+- [ ] OWNER: upload config.local.php (new passwords + new APP_SECRET) to public_html BEFORE deploying.
+- [ ] Server repo: history was rewritten, so cPanel "Update from Remote" may refuse; reset/re-clone it
+      to origin/main. Same for C:/xampp/htdocs/zibrahcode (old clone: re-clone, don't pull).
+- [ ] If a cPanel cron calls the purge URL with ?token=, regenerate it: the token is
+      hash_hmac('sha256','purge-spam-messages',APP_SECRET) and APP_SECRET changed.
+- [ ] Old commits are still viewable on GitHub by direct SHA (checked 8b68942): ask GitHub Support
+      to purge cached views / or make the repo private.
+- [x] SITE_URL is now overridable in config.local.php (site moved to a new domain + new DB). Pushed c0b6043.
+- [x] Auto-deploy: .github/workflows/deploy.yml (push to main -> php -l -> FTPS upload of changed
+      files via SamKirkland/FTP-Deploy-Action@v4.3.5). .htaccess blocks .ftp-deploy-sync-state.json
+      (tested 200 -> 403 on the 8081 vhost). Pushed 594b20e.
+- [ ] Deploy secrets: FTP_USERNAME = zibrahcode@zibrahcode.com (cPanel FTP account, Directory switched
+      to /home/zibrxwdi/public_html = the site's document root), FTP_SERVER_DIR = ./, FTP_SERVER = host
+      from cPanel "Configure FTP Client". Deploy #2 failed "530 Login authentication failed" (wrong
+      user/password/server); owner is resetting the password. Confirm a green run + site loads.
+      /home/zibrxwdi/zibrahcode.com/zibrahcode is a cPanel Git clone, not served; ignore it.
+- [ ] New domain: robots.txt + static sitemap.xml still say zibrahcode.com; .htaccess carries the old
+      account's cPanel php_value error_log block (/home/ybeqkcet/...) and every deploy overwrites the
+      server's .htaccess, so cPanel MultiPHP edits there get reverted. Cron path also old account.
+- [ ] Earlier, still open: deploy analytics (main.js?v=1.0.43), remove 5 *@immenseignite.info rows.
 
 ## Working Notes
 Analytics caveats: hour-of-day and "day" boundaries use MySQL server time (CURDATE/HOUR). Read
@@ -51,8 +52,10 @@ CSV export of analytics.
 Diagnosis: the bots all arrived Jul 28, 2026, before the spam guard went live on the newsletter
 forms; nothing bot-like since. One bot row has source "unknown" = a hand-crafted POST, not the form.
 If bots ever get past the guard again, the next step is double opt-in (confirmation email).
-A .git was being initialised in this folder by another tool (GitKraken) during this session;
-the old repo with history is C:/xampp/htdocs/zibrahcode (the 8081 vhost points there, not here).
+This folder (C:/Users/user/Downloads/zibrahcode-main) is now a working clone: its main tracks origin/main
+with full history. C:/xampp/htdocs/zibrahcode (the 8081 vhost) is an older clone, 3 commits behind;
+run `git pull` there before working in it. GitHub connections from this machine are flaky
+("Connection was reset"); a retry usually works.
 
 The master artwork folder `Zibrahcode logo/` sits untracked in the web root; decide whether to
 commit it (e.g. under assets/brand/) or keep it out of the repo.
@@ -61,17 +64,16 @@ Follow-ups worth doing: a white/inverted logo variant for the footer (still text
 for the mobile post-page hero where the nav is transparent over a dark image (black strokes
 vanish there, only the gold shows — same as the old black text did).
 
-Local dev: Apache vhost http://localhost:8081/ → this repo. On this machine port 3306 is held by
+Local dev: secrets are in config.local.php (git-ignored). Apache vhost http://localhost:8081/ → this repo. On this machine port 3306 is held by
 an unrelated Docker container (central-mis-db), so XAMPP's MySQL can't start on its default port.
 For this session it was run ad hoc on 3316 (`mysqld --defaults-file=C:/xampp/mysql/bin/my.ini
---port=3316 --standalone`) with DB_HOST temporarily set to `127.0.0.1;port=3316` in config.php,
+--port=3316 --standalone`) with DB_HOST temporarily set to `127.0.0.1;port=3316` in config.local.php,
 then reverted. Git Bash mangles `/index`-style URLs in curl; use `/home` or Playwright. Local DB
 `zibrah_db` has the live poem post seeded as `3qt-mindset`.
 
 Migrations run automatically on first request after deploy (includes/db.php).
 
 Known, out of scope (not changed):
-- config.php commits live DB/SMTP passwords and APP_SECRET to git.
 - CSP `connect-src` blocks GA4 beacons to analytics.google.com / www.google.com — Google
   Analytics is probably recording nothing. Add `https://analytics.google.com
   https://www.google.com https://stats.g.doubleclick.net` to connect-src.
@@ -79,6 +81,7 @@ Known, out of scope (not changed):
   so a fresh install would lack the `events` table.
 
 ## Recently Completed
+- 2026-11-13: Blog analytics (strict once-per-reader views + admin Analytics page), newsletter Remove button, registration spam guard, pinned admin sidebar.
 - 2026-09-18: Brand logo added (favicon set + header logo).
 - 2026-09-16: Blog listing rebuilt as an editorial index (featured post + grid, filter row, no sidebar).
 - 2026-09-16: Phone pass: smaller type/spacing scale under 640px, compact angle cards and axiom rows.
