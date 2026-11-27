@@ -1,0 +1,18 @@
+# Per-machine secrets (see config.local.example.php)
+config.local.php
+.env
+.env.*
+
+# Database dumps and backup archives: they contain credentials and user data
+*.sql
+*.sql.gz
+*.zip
+ship/
+ibrah/
+
+# Host-generated files
+.user.ini
+error_log
+
+# Tooling
+.claude/

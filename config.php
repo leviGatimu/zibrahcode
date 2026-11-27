@@ -31,34 +31,15 @@ define('ASSETS_VERSION', '1.0.43');
 // See includes/bootstrap.php for how this is enforced despite shared hosting.
 define('SESSION_LIFETIME', 12 * 60 * 60);
 
-// Used to sign one-click unsubscribe links (HMAC key — do not share).
-define('APP_SECRET', '***REMOVED***');
-
-// MySQL Configuration — auto-detects local XAMPP dev vs the live cPanel host by
-// looking at the request's Host header, so this same file works unmodified in
-// both places (no manual toggling before upload, no risk of shipping the wrong
-// credentials).
-$httpHost = $_SERVER['HTTP_HOST'] ?? '';
-$isLocalDev = str_starts_with($httpHost, '127.0.0.1') || str_starts_with($httpHost, 'localhost');
-
-if ($isLocalDev) {
-    define('DB_HOST', 'localhost');
-    define('DB_USER', 'root');
-    define('DB_PASS', '');
-    define('DB_NAME', 'zibrah_db');
-} else {
-    define('DB_HOST', 'localhost');
-    define('DB_USER', 'ybeqkcet_ibrahim');
-    define('DB_PASS', '***REMOVED***');
-    define('DB_NAME', 'ybeqkcet_zibrahcode');
+// Secrets (APP_SECRET, DB_*, SMTP_*) live in config.local.php, which is
+// git-ignored and exists separately on each machine (XAMPP and the live host),
+// so credentials never enter the repository. To set up a machine, copy
+// config.local.example.php to config.local.php and fill it in.
+$localConfig = __DIR__ . '/config.local.php';
+if (!is_file($localConfig)) {
+    error_log('config.local.php is missing: copy config.local.example.php and fill it in.');
+    http_response_code(500);
+    echo "Site configuration is incomplete. Please try again later.\n";
+    exit(1);
 }
-
-// SMTP Configuration — used to notify newsletter subscribers about new posts/episodes.
-// Leave SMTP_HOST blank to disable sending.
-define('SMTP_HOST', 'smtp.gmail.com');
-define('SMTP_PORT', 587);
-define('SMTP_SECURE', 'tls'); // 'tls' or 'ssl'
-define('SMTP_USERNAME', 'zibrahcode@gmail.com');
-define('SMTP_PASSWORD', '***REMOVED***');
-define('SMTP_FROM_EMAIL', 'zibrahcode@gmail.com');
-define('SMTP_FROM_NAME', 'Zibrah Code');
+require_once $localConfig;
