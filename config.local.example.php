@@ -5,6 +5,9 @@
  * the live host uses the cPanel database user and the Gmail app password.
  */
 
+// The site's public address, no trailing slash. Omit to use https://zibrahcode.com.
+// define('SITE_URL', 'https://example.com');
+
 // HMAC key for unsubscribe links, post-view tokens, reader identity, the spam
 // guard and the cron URL token. Generate with: php -r "echo bin2hex(random_bytes(32));"
 // Changing it breaks unsubscribe links in emails already sent.

@@ -3,10 +3,25 @@
  * Configuration for Zibrah Code Website
  */
 
+// Secrets (APP_SECRET, DB_*, SMTP_*) and per-server settings (SITE_URL) live in config.local.php, which is
+// git-ignored and exists separately on each machine (XAMPP and the live host),
+// so credentials never enter the repository. To set up a machine, copy
+// config.local.example.php to config.local.php and fill it in.
+$localConfig = __DIR__ . '/config.local.php';
+if (!is_file($localConfig)) {
+    error_log('config.local.php is missing: copy config.local.example.php and fill it in.');
+    http_response_code(500);
+    echo "Site configuration is incomplete. Please try again later.\n";
+    exit(1);
+}
+require_once $localConfig;
+
 // Site Constants
 define('SITE_NAME', 'ZIBRAH CODE™');
 define('SITE_TAGLINE', 'The Geometry of Truth and Wisdom Model');
-define('SITE_URL', 'https://zibrahcode.com');
+if (!defined('SITE_URL')) {
+    define('SITE_URL', 'https://zibrahcode.com'); // override in config.local.php on another domain
+}
 define('AUTHOR_NAME', 'Ibrahim Ngugi');
 
 // SEO Meta
@@ -30,16 +45,3 @@ define('ASSETS_VERSION', '1.0.43');
 // request, and the host's 24-minute default was expiring them mid-article.
 // See includes/bootstrap.php for how this is enforced despite shared hosting.
 define('SESSION_LIFETIME', 12 * 60 * 60);
-
-// Secrets (APP_SECRET, DB_*, SMTP_*) live in config.local.php, which is
-// git-ignored and exists separately on each machine (XAMPP and the live host),
-// so credentials never enter the repository. To set up a machine, copy
-// config.local.example.php to config.local.php and fill it in.
-$localConfig = __DIR__ . '/config.local.php';
-if (!is_file($localConfig)) {
-    error_log('config.local.php is missing: copy config.local.example.php and fill it in.');
-    http_response_code(500);
-    echo "Site configuration is incomplete. Please try again later.\n";
-    exit(1);
-}
-require_once $localConfig;
