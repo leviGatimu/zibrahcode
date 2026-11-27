@@ -1,0 +1,57 @@
+# Deploys main to the live host over FTPS on every push.
+#
+# Only changed files are uploaded: the action keeps a sync state file on the
+# server (.ftp-deploy-sync-state.json, blocked from the web in .htaccess) and
+# deletes only files it uploaded itself, so config.local.php and anything
+# uploaded through the admin (uploads/...) are never touched.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   FTP_SERVER      e.g. ftp.yournewdomain.com
+#   FTP_USERNAME    an FTP account limited to the site's folder
+#   FTP_PASSWORD
+#   FTP_SERVER_DIR  the site's folder relative to the FTP account's home,
+#                   with a trailing slash, e.g. ./ or public_html/
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # A PHP syntax error would take the whole site down, so stop before uploading.
+      - name: Lint PHP
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -print0 \
+            | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Upload changed files over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftps
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            **/node_modules/**
+            HANDOFF.md
+            config.local.php
+            config.local.example.php
